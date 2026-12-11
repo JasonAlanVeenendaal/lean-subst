@@ -73,7 +73,13 @@ mutual
 
   theorem SnRed.rename {S Γ Δ A t t' r1 r2} (m : Γ -⟨r1, r2⟩> Δ)
     : SnRed S Γ A t t' -> SnRed S Δ A⟨r2⟩ t⟨r1, r2⟩ t'⟨r1, r2⟩
-  := sorry
+  | .beta (t := t) (b := b) j1 =>
+    SnRed.beta (S2 := S) (t := t⟨r1, r2⟩) (b := b⟨0 .: (r1 >> Ren.add Term 1), r2⟩) (j1.rename m) (B := A⟨r2⟩) %simp
+  | .tbeta (b := b) (t := t) =>
+    SnRed.tbeta (t := t⟨r2⟩) (b := b⟨r1, 0 .: (r2 >> Ren.add Ty 1)⟩) (P := A⟨r2⟩) (Γ := Δ) (S := S) %simp
+  | .step_app j1 => .step_app (j1.rename m)
+  | .step_tapp (P := P) (A := A') j1 j2 =>
+    .step_tapp (j1.rename m) (congrArg (@rmap Ty [Ty] instRenMapConsOfRenMapAll ·⟨r2⟩ ) j2 %simp)
 end
 
 @[simp]
@@ -155,7 +161,10 @@ theorem SnNor.app {S Δ T A B A' B' ξ f a}
     simp_all [Kripke, Model.Arrow]; exact (j1 (.id Δ) a %simp)
   .red (.beta (S1 := ⟦A⟧ ξ) $ j %simp [e3.1]) (j3' j)
 | .neu j1 => .neu (.app (S1 := S) (j1 %simp [e2]) j)
-| .red j1 j2 => sorry
+| .red (t' := f') j1 j2 =>
+  have lem : SnRed (⟦ B ⟧ ξ) Δ B' (f `• a) (f' `• a) := by rw [e2] at j1; apply SnRed.step_app j1
+  --I want to throw my computer out the window with this
+  .red lem (SnNor.app e1 e2 j j2)
 
 -- TODO: cleanup tlam case
 theorem SnNor.tapp {S Δ T P P' ξ f} (A A' : Ty)
@@ -170,8 +179,10 @@ theorem SnNor.tapp {S Δ T P P' ξ f} (A A' : Ty)
     rw [<-Model.beta] at lem
     exact lem
   })
-| .neu j => sorry
-| .red j1 j2 => sorry
+| .neu j => by apply SnNor.neu; apply SnNeu.tapp; rw [e2] at j; apply j; rfl
+| .red (t' := f') (S := S) j1 j2 =>
+  have lem : SnRed (⟦ P[su A .: 𝐬0(Ty)] ⟧ ξ) Δ (P'[su A' .: 𝐬0(Ty)]) (f•[A']) (f'•[A']) := by apply SnRed.step_tapp; rw [e2] at j1; apply j1; rfl
+  .red lem (SnNor.tapp A A' e1 e2 j2)
 
 theorem Typing.fundamental {Γ t A} : Γ ⊢ t : A -> Γ ⊨ t : A
 | var j, σ, ξ, Δ, τ, mσ => mσ.act j

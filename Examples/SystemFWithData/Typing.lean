@@ -91,7 +91,10 @@ notation:35 Γ:35 " -[" σ "," τ "]> " Δ:35 => TypingSubst σ τ Γ Δ
 theorem TypingSubst.lift {σ τ Γ Γ' A}
   (m : TypingSubst σ τ Γ Γ')
   : TypingSubst (σ.lift [Ty] A.length) τ (A ++ Γ) (A ++ Γ')
-:= ⟨λ {x T} j => sorry⟩
+:= ⟨λ {x T} j =>
+    match x.decLt A.length with
+    | isTrue h => sorry
+    | isFalse h => sorry⟩
   -- match x.decLt A.length with
   -- | isTrue h =>
   --   have lem1 := List.getElem?_append_left h ▸ j
@@ -121,8 +124,13 @@ theorem Typing.subst {Γ Γ' A t} {σ : Subst Term} {τ : Subst Ty}
   : Γ ⊢ t : A -> Γ'[τ] ⊢ t[σ, τ] : A[τ]
 | var (x := x) j => mσ.act j
 | app j1 j2 => app (j1.subst mσ) (j2.subst mσ)
-| lam (A := A) j => sorry --lam (j.subst (mσ.lift (.cons j1 .nil)) %simp)
+| lam (A := A) j => lam (j.subst (TypingSubst.lift (A := [A]) mσ) %simp)
 | tapp j e => tapp (j.subst mσ) (by simp [e])
-| tlam j => sorry --tlam (j.subst (mσ.lift_ty) %simp )
+| tlam j =>
+  by
+    apply tlam
+    simp
+    have lem1 := TypingRen.add_ty Γ 1
+    sorry --tlam (j.subst (mσ.lift_ty) %simp )
 
 end SystemFWithData

@@ -49,9 +49,29 @@ theorem Model.weaken [Model D] {A : Ty} {ξ : Nat -> D} (d : D)
 
 theorem Model.subst [Model D] {ξ : Nat -> D} (σ : Subst Ty)
   : {A : Ty} -> ⟦ A[σ] ⟧ ξ = ⟦ A ⟧ (⟦ σ ⟧ ξ )
-| t#x => sorry
-| A -:> B => sorry
-| `∀ P => sorry
+| t#x => rfl
+| A -:> B =>
+  by
+    simp
+    rw [@Model.subst]
+    rw [@Model.subst]
+| `∀ P =>
+  by
+    simp
+    congr
+    funext
+    rw [@Model.subst]
+    congr
+    funext i
+    cases i
+    case _ =>
+      simp
+    case _ n =>
+      simp at *
+      generalize zdef : Ty.from_action (σ.act n) = z
+      norm_subst
+      subst zdef
+      apply Model.weaken
 
 @[simp]
 theorem Model.beta [Model D] {A B : Ty} {ξ : Nat -> D}
